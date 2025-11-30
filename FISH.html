@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator RNG & Gacha</title>
+    <style>
+        :root {
+            --primary: #6200ea;
+            --bg: #121212;
+            --card: #1e1e1e;
+            --text: #e0e0e0;
+            --active-color: #03dac6;
+            --inactive-color: #cf6679;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: var(--card);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            max-width: 500px;
+            width: 100%;
+        }
+        h1 { text-align: center; color: var(--primary); margin-bottom: 1.5rem; }
+        .input-group { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #2c2c2c;
+            color: white;
+            font-size: 1rem;
+            box-sizing: border-box; 
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #3700b3; }
+        
+        /* Gaya baru untuk Tombol Totem */
+        .totem-button {
+            text-align: center;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 5px;
+            font-weight: bold;
+            box-sizing: border-box;
+            
+            /* Animasi Dasar: Snappy feel! */
+            transition: all 0.1s ease; 
+
+            /* Default: MATI (Merah) */
+            background-color: #440000;
+            color: var(--inactive-color);
+            border: 2px solid var(--inactive-color);
+            box-shadow: 0 0 10px rgba(207, 102, 121, 0.5); /* Shadow Merah */
+        }
+
+        /* Efek pop-up saat tombol DITEKAN */
+        .totem-button:active {
+            transform: scale(0.98); /* Efek pop-up/shrink */
+            box-shadow: none !important; /* Hilangkan glow saat ditekan */
+        }
+
+        .totem-button.active {
+            /* AKTIF (Hijau/Teal) */
+            background-color: #004d40;
+            color: var(--active-color);
+            border: 2px solid var(--active-color);
+            /* Burst/Particle Look: Shadow lebih kuat dan menyebar */
+            box-shadow: 0 0 15px var(--active-color), 0 0 5px var(--active-color) inset; 
+        }
+
+        .result-box {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: #2c2c2c;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+            display: none;
+        }
+        .highlight { font-size: 1.5rem; font-weight: bold; color: #03dac6; }
+        .stats-table {
+            width: 100%;
+            margin-top: 1rem;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .stats-table td, .stats-table th {
+            padding: 8px;
+            border-bottom: 1px solid #444;
+            text-align: left;
+        }
+        .note { font-size: 0.8rem; color: #aaa; margin-top: 10px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎣 Kalkulator RNG & Gacha</h1>
+    
+    <div class="input-group">
+        <label for="fishingRod">Pilih Joran Pancing (Rod)</label>
+        <select id="fishingRod">
+            <option value="7.60">Bamboo Rod (760% Luck)</option>
+            <option value="6.10">Ghostfinn Rod (610% Luck)</option>
+            <option value="5.30">Angler Rod (530% Luck)</option>
+            <option value="4.55">Ares Rod (455% Luck)</option>
+            <option value="3.80">Hazmat Rod (380% Luck)</option>
+            <option value="3.50">Astral Rod (350% Luck)</option>
+            <option value="3.00">Fluorescent Rod (300% Luck)</option>
+            <option value="1.00">Basic Rod (100% Luck) - Baseline</option>
+        </select>
+    </div>
+
+    <div class="input-group">
+        <label for="dropRate">Peluang Drop Dasar (%) atau Pecahan (1/X)</label>
+        <input type="text" id="dropRate" placeholder="Contoh: 0.5 atau 1/450000">
+    </div>
+
+    <div class="input-group">
+        <label for="attempts">Jumlah Percobaan (Pull/Roll)</label>
+        <input type="number" id="attempts" placeholder="Contoh: 100">
+    </div>
+    
+    <div class="input-group">
+        <div id="luckTotem" class="totem-button active" onclick="toggleTotem()">
+            🗿 Luck Totem (Tambahan +100% Luck)
+        </div>
+    </div>
+    <button onclick="calculate()">Hitung Peluang</button>
+
+    <div id="result" class="result-box">
+        <p>Probabilitas mendapatkan setidaknya 1 item sukses:</p>
+        <div class="highlight" id="finalProb">0%</div>
+        
+        <br>
+        <hr style="border-color: #444">
+        
+        <p><strong>Analisis Keberuntungan:</strong></p>
+        <table class="stats-table">
+            <tr>
+                <th>Target Peluang</th>
+                <th>Estimasi Percobaan</th>
+            </tr>
+            <tr>
+                <td>50% (Coin Flip)</td>
+                <td id="try50">-</td>
+            </tr>
+            <tr>
+                <td>90% (Sangat Mungkin)</td>
+                <td id="try90">-</td>
+            </tr>
+            <tr>
+                <td>99% (Hampir Pasti)</td>
+                <td id="try99">-</td>
+            </tr>
+        </table>
+        <p class="note">*Catatan: Peluang dihitung setelah dikalikan Multiplier Joran & Totem.</p>
+    </div>
+</div>
+
+<script>
+    function toggleTotem() {
+        const totem = document.getElementById('luckTotem');
+        totem.classList.toggle('active');
+        calculate();
+    }
+
+    function calculate() {
+        let rateInput = document.getElementById('dropRate').value;
+        let attempts = parseFloat(document.getElementById('attempts').value);
+        let rodMultiplier = parseFloat(document.getElementById('fishingRod').value); 
+        
+        const isTotemActive = document.getElementById('luckTotem').classList.contains('active');
+        const totemMultiplier = isTotemActive ? 1.00 : 0.00;
+        
+        let pBase = 0; 
+
+        if (rateInput.includes('/')) {
+            let parts = rateInput.split('/');
+            pBase = parseFloat(parts[0]) / parseFloat(parts[1]);
+        } else {
+            pBase = parseFloat(rateInput) / 100;
+        }
+
+        if (isNaN(pBase) || isNaN(attempts)) {
+            if (document.getElementById('result').style.display === 'block') {
+                 // Tidak melakukan apa-apa jika hanya toggle dengan input tidak lengkap
+            } else {
+                return;
+            }
+            return;
+        }
+        
+        let totalMultiplier = rodMultiplier + totemMultiplier;
+        let p = pBase * totalMultiplier;
+        
+        if (p > 1.0) p = 1.0; 
+        
+        let probabilityOfSuccess = 1 - Math.pow((1 - p), attempts);
+        let percentage = (probabilityOfSuccess * 100).toFixed(4);
+        
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('finalProb').innerText = percentage + "%";
+
+        function calcNeeded(target) {
+            if (p === 1.0) return 1;
+            if (p <= 0) return 'Tidak Mungkin'; 
+            
+            return Math.ceil(Math.log(1 - target) / Math.log(1 - p)).toLocaleString('id-ID');
+        }
+
+        document.getElementById('try50').innerText = calcNeeded(0.50) + " kali";
+        document.getElementById('try90').innerText = calcNeeded(0.90) + " kali";
+        document.getElementById('try99').innerText = calcNeeded(0.99) + " kali";
+    }
+</script>
+
+</body>
+</html>
